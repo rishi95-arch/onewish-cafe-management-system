@@ -6,7 +6,7 @@ import jakarta.servlet.http.*;
 import jakarta.servlet.*;
 import java.io.IOException;
 
-@WebServlet(urlPatterns={"/","/menu"})
+@WebServlet(urlPatterns={"","/menu"})
 public class HomeServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req,HttpServletResponse res)throws ServletException,IOException{
         try { var dao=new MenuDao(); req.setAttribute("items",dao.available(req.getParameter("q"),req.getParameter("category"),req.getParameter("sort"))); req.setAttribute("categories",dao.categories()); }
