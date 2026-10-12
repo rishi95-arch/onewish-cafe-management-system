@@ -1,23 +1,10 @@
 # Onewish: GitHub and Railway launch checklist
 
-No GitHub repository or Railway services are configured yet. These steps deploy the existing Java/JSP WAR from this folder; they do not replace it with a static site.
+The existing application is already pushed to [rishi95-arch/onewish-cafe-management](https://github.com/rishi95-arch/onewish-cafe-management) on the `main` branch. These steps deploy that existing Java/JSP WAR; they do not replace it with a static site. No Railway services have been created yet.
 
-## 1. Create a private GitHub repository
+## 1. GitHub repository
 
-1. On [github.com/new](https://github.com/new), create a **private** repository named `onewish-cafe`. Do not initialize it with a README, license, or `.gitignore` because this project already has those files.
-2. In Terminal, run these commands from the existing project directory. Replace the URL with the repository URL GitHub shows you:
-
-   ```sh
-   cd /Users/rishirishi/Documents/Codex/2026-10-12/food-item-menu-for-cafe-project
-   git init -b main
-   git add .
-   git status --short
-   git commit -m "Prepare Onewish cafe for Railway deployment"
-   git remote add origin https://github.com/YOUR_GITHUB_NAME/onewish-cafe.git
-   git push -u origin main
-   ```
-
-   If Git asks for an author identity, configure your own `user.name` and `user.email`. Sign in with GitHub's browser flow or credential manager; do not paste a token into chat or a source file. Check that `.env` is not staged before committing.
+The repository is already created and the `main` branch is pushed. Confirm that Railway is connected to the `rishi95-arch/onewish-cafe-management` repository. If Railway asks for GitHub access, grant access only to this repository where the integration offers that choice. Do not create another repository or re-run `git init`.
 
 ## 2. Create Railway services
 
