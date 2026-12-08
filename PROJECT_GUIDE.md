@@ -2,7 +2,7 @@
 
 ## What each part does
 
-- **HTML/JSP** describes page structure. JSP lets Java-served pages display database results.
+- **HTML/JSP** describes page structure. JSP lets Java-served pages display database results. `netlify/site` is the optional static storefront source.
 - **CSS** controls responsive layout, color, typography and visual hierarchy.
 - **Vanilla JavaScript** handles small browser interactions; core order rules stay on the server.
 - **Java Servlets** receive HTTP requests and coordinate page, cart, checkout and admin actions.
@@ -25,7 +25,7 @@ The browser submits item IDs and quantities. The server checks each item again i
 - `src/main/java/in/onewish/web`: servlet endpoints, filters and request helpers.
 - `src/main/webapp/WEB-INF/views`: JSP pages not directly exposed as static files.
 - `src/main/webapp/assets`: CSS and browser JavaScript.
-- `netlify/site`: plain HTML and vanilla JavaScript for the static Netlify customer and admin pages; the build reuses the existing Onewish CSS.
+- `netlify/site`: plain HTML and vanilla JavaScript for the static Netlify customer and admin pages; keep this source folder tracked. The build reuses the existing Onewish CSS.
 - `netlify/build.mjs`, `netlify.toml`: create the configurable API URL and Netlify publish output without adding a frontend framework.
 - `database`: reproducible schema and sample data.
 
@@ -37,4 +37,4 @@ Maven packages Java classes, JSPs and assets into `target/onewish.war`. Tomcat d
 
 **Why Servlet/JSP?** Servlets handle request logic in Java; JSP renders server data as HTML. **Why JDBC?** It connects Java to MySQL with parameterized statements. **Why a transaction?** An order header and all its item rows must save together; an error rolls the whole checkout back. **Why recompute prices?** A browser is controlled by the user and cannot be trusted for price or availability. **Why BCrypt?** It stores a slow salted password hash instead of the original password.
 
-Current academic-project limits include guest ordering, no customer registration, and no online payment integration. Admin can add/edit/deactivate menu items and filter orders by status/date. Automated and live integration tests are still pending. A live service and production database have not been provisioned or verified.
+Current project limits include guest ordering, no customer registration, and no online payment integration. Admin can create/edit/deactivate menu items and filter/update orders. Table management, category CRUD, tax/discount billing, and customer accounts are not implemented in the existing project. Six unit tests pass; MySQL/Tomcat integration workflows need a configured test environment. The old Railway public URL returned `Application not found` on 2026-12-08; inspect the Railway account and persistent database before recreating services or claiming a live deployment.

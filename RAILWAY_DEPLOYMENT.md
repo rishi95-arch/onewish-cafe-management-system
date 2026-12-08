@@ -1,16 +1,28 @@
-# Onewish: GitHub and Railway launch checklist
+# Onewish: Railway recovery and deployment
 
-The existing application is already pushed to [rishi95-arch/onewish-cafe-management](https://github.com/rishi95-arch/onewish-cafe-management) on the `main` branch. These steps deploy that existing Java/JSP WAR; they do not replace it with a static site. No Railway services have been created yet.
+## Recovery status (checked 8 December 2026)
 
-## 1. GitHub repository
+The previous public URL `https://onewish-cafe-management-production.up.railway.app` currently returns `Application not found` (HTTP 404). The Railway dashboard required account sign-in in this environment, so the existing project, service, variables, database, volume, and deployment history could not be checked. Earlier project notes identified a Railway project named `lucky-renewal`, production environment, and app service `onewish-cafe-management`; treat those names as historical until you confirm them in your account. The local Git checkout is four commits ahead of its recorded `origin/main` and has uncommitted application fixes; GitHub push previously returned HTTP 403. The deployment checklist below is conditional on first recovering the original project and database.
 
-The repository is already created and the `main` branch is pushed. Confirm that Railway is connected to the `rishi95-arch/onewish-cafe-management` repository. If Railway asks for GitHub access, grant access only to this repository where the integration offers that choice. Do not create another repository or re-run `git init`.
+Do not create a second MySQL service or delete/reset a volume until you have signed into Railway, checked existing services and backups, and confirmed whether the original database can be restored. Preserve the existing volume and data. The app is not currently verified live.
 
-## 2. Create Railway services
+## 1. Recover the existing Railway service
 
-1. Sign in to [Railway](https://railway.com/) and create a project from the GitHub repository. Authorize Railway to read only the repository you created.
-2. Add a **MySQL** service from Railway's MySQL database template. Keep it in the same Railway project/environment as the app so private service variables are available.
-3. Add a service from the same GitHub repository. Railway should detect the root `Dockerfile`. The Docker build runs Maven tests and builds the WAR; the runtime image runs Tomcat 10.1.
+1. Sign in to [Railway](https://railway.com/) and inspect the existing project/services and database volume. Restore or re-enable the existing app/database if possible. Do not create replacements until you have confirmed the original data cannot be recovered.
+2. If the original app service still exists, point it to this project's root `Dockerfile` source. The Docker build runs Maven tests and builds the WAR; the runtime image runs Tomcat 10.1. This local checkout's changes must be delivered to the selected build source; they are not currently pushed to GitHub.
+   To deploy this local checkout without pushing to GitHub, install Railway CLI once and link it only to the recovered existing app service:
+
+   ```sh
+   npm install --global @railway/cli
+   railway login
+   cd /Users/rishirishi/Documents/Codex/2026-10-12/food-item-menu-for-cafe-project
+   railway link
+   railway status
+   railway up
+   ```
+
+   In `railway link`, select the existing project, production environment, and app service shown in your account. Stop if you cannot confirm that the selected service is the original app. Do not select a new service or database as a shortcut.
+3. Create a MySQL service only if the original database is unavailable and you accept any applicable usage charges. Keep it in the same Railway project/environment as the app.
 4. In the app service's **Variables** page, add these reference variables, using the exact MySQL service name as the reference namespace (shown here as `MySQL`):
 
    ```text
@@ -27,20 +39,20 @@ The repository is already created and the `main` branch is pushed. Confirm that 
 5. Railway provides `PORT` for the web service. The container entrypoint configures Tomcat to listen on that port and `0.0.0.0`; do not hard-code a different `PORT`.
 6. In app service **Settings → Deploy**, set **Healthcheck Path** to `/health`. This checks both the HTTP process and a live `SELECT 1` against MySQL; Railway will not route traffic until it returns 200.
 
-Railway supports MySQL service references, private service networking, Dockerfile builds, and SSH commands into a deployed service. Railway currently provides a 30-day trial with a one-time $5 credit, then the Free plan has $1 of monthly resource credit. Trial volumes are deleted 30 days after the trial credit expires. Hobby is $5/month and includes $5 of usage; use above that is billed extra. Two continuously running services (app and MySQL) may exceed Free credits, so check estimated usage and choose a paid plan only if you authorize the cost. Review [current Railway pricing](https://docs.railway.com/pricing/plans) before creating services.
+Before starting/recreating services, review Railway's current pricing and volume/persistence rules in your account. Two persistent services (app and MySQL) may incur charges. Do not enable a paid plan or usage top-up without your approval.
 
-## 3. Initialize schema and sample menu
+## 2. Initialize schema and sample menu
 
-Wait until the MySQL service is healthy. Install/login to Railway CLI, open Terminal in the project folder, and pipe each SQL file over Railway's SSH connection to the MySQL container. Replace `MySQL` if you renamed that service:
+Only if a new empty database is intentionally provisioned, take a backup of any recoverable database first. Wait until the MySQL service is healthy. Sign into Railway CLI, open Terminal in the project folder, and initialize the confirmed target database. Replace the service name with the exact name shown in your account:
 
 ```sh
 railway ssh --service MySQL -- sh -lc 'mysql -u"$MYSQLUSER" -p"$MYSQLPASSWORD" "$MYSQLDATABASE"' < database/schema.sql
 railway ssh --service MySQL -- sh -lc 'mysql -u"$MYSQLUSER" -p"$MYSQLPASSWORD" "$MYSQLDATABASE"' < database/seed.sql
 ```
 
-The SQL files create tables and seed 25 items in the database selected by the MySQL client; they do not assume its name is `onewish_db`. The seed is safe to rerun and will not reset menu availability. Keep the MySQL service private; there is no need to open a public TCP proxy for initialization. Railway SSH requires an account login and an SSH key registered with Railway.
+The schema script uses `CREATE TABLE IF NOT EXISTS`, but the seed script updates matching sample menu records. Do not rerun the seed on an existing production database unless you have reviewed its changes and have a backup. Keep MySQL private; there is no need to open a public TCP proxy for initialization. Railway SSH requires account access and a registered SSH key.
 
-## 4. Create the initial administrator
+## 3. Create the initial administrator
 
 After the app deployment is healthy and Tomcat has unpacked `ROOT.war`:
 
@@ -54,7 +66,7 @@ After the app deployment is healthy and Tomcat has unpacked `ROOT.war`:
    Replace `Onewish` with the exact app service name. The helper stores a BCrypt hash, prints only whether it created or found the account, and does not change an existing account with that email.
 3. Remove `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` from Railway Variables and wait for the redeployment. The created admin account remains in MySQL. Sign in at `https://YOUR-RAILWAY-DOMAIN/admin/login`.
 
-## 5. Add the public HTTPS domain and verify
+## 4. Add the public HTTPS domain and verify
 
 1. In the app service's **Settings → Networking → Public Networking**, generate a Railway domain. Railway provisions HTTPS for its public domain.
 2. Confirm the `https://...` page opens. Check the health endpoint:

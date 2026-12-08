@@ -6,3 +6,4 @@ target
 *.log
 *.war
 .DS_Store
+netlify
