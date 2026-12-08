@@ -1,50 +1,40 @@
-# Render deployment (prepared, not yet deployed)
+# Zero-cost Render deployment (Java app only)
 
-This repository contains a Render Blueprint for the existing Java 17/Tomcat 10.1 application and a private MySQL 8.4 service. It is configuration only: no Render resources have been created and the app is not live there.
+This Blueprint creates only the existing Dockerized Java 17/Tomcat 10.1 app on Render Free. The database must be an external MySQL-compatible free service such as TiDB Cloud Starter; this repository does not create a database or incur database charges. Do not select a paid plan, disk, add-on, or quota upgrade. Render Free services can sleep after inactivity and have limited monthly hours/resources; they are suitable for a demo, not an always-on production guarantee.
 
-## Cost and persistence
+## Deploy
 
-Render's current public pricing lists the web service plan `1c-2g` at $25/month, the private-service `0.5c-512mb` plan at $7/month, and persistent disks at $0.25/GB/month. This Blueprint requests a 10 GB database disk, about $2.50/month. The baseline is therefore about **$34.50/month**, before bandwidth/other usage or taxes. Review the current [Render pricing](https://render.com/pricing) before applying it. The free web tier is not suitable for an always-on app, and Render's self-hosted MySQL needs paid compute and persistent storage.
+1. Create a TiDB Cloud Starter instance using its free quota. Leave any spend/paid quota upgrade disabled. Copy its public endpoint host, port (normally 4000), database name, username, and password from the TiDB connection panel. Do not put secrets in GitHub.
+2. In Render, select **New → Blueprint**, connect the private `rishi95-arch/onewish-cafe-management-system` repository, branch `main`, and review `render.yaml`. It creates exactly one `free` web service and no database or disk. If Render asks for secrets, enter them only in its dashboard.
+3. Set the app's environment variables:
 
-The database is a self-managed MySQL Docker image, not a managed MySQL product. You must maintain database-aware backups and test restores. Render specifically advises against restoring MySQL using a disk snapshot. A database disk also means a single service instance and short downtime during redeploys.
+   - `DB_URL` = `jdbc:mysql://<TIDB_HOST>:4000/<DATABASE>?sslMode=VERIFY_IDENTITY&serverTimezone=UTC&connectTimeout=10000&socketTimeout=10000`
+   - `DB_USER` = TiDB username
+   - `DB_PASSWORD` = TiDB password
+   - `SESSION_COOKIE_SECURE` = `true`
 
-## Before creating anything
-
-1. Sign into the existing Railway account and determine whether its MySQL volume/data can be recovered. The old public Railway URL returned 404, but that does **not** prove that its database is gone.
-2. If old records matter, create and verify a `mysqldump` backup before changing or abandoning the old service. Do not apply the sample seed to a recovered production database.
-3. Confirm you accept the Render charges above. Do not click **Apply** in Render until both data recovery and cost are understood.
-4. Push the reviewed source and this Blueprint to the existing GitHub repository. The local branch currently has commits not present on GitHub, and the previous push was rejected because GitHub credentials were invalid. Do not force-push.
-
-## Deploy after GitHub access is fixed and charges are approved
-
-1. In Render, choose **New → Blueprint**, connect `rishi95-arch/onewish-cafe-management`, select `main`, and review the services before applying. The Blueprint creates one public Java web service and one private MySQL service with a 10 GB persistent disk. It does not attach to Railway or import Railway data automatically.
-2. Confirm the selected plans/region and resulting monthly amount. Only then apply the Blueprint. Render generates the MySQL passwords and passes the application DB credentials through private service references; no passwords are stored in this repository.
-3. The web service health check is `/health`, which returns 200 only when the application can execute `SELECT 1` against MySQL. Tomcat's existing Docker entrypoint uses Render's assigned `PORT` and listens on `0.0.0.0`.
-4. From the **onewish-cafe-app** service Shell, apply schema once with:
+   Use TiDB's exact endpoint, port, database, username and TLS instructions from its dashboard. Keep the three DB values private. The application uses TLS verification for the public TiDB endpoint.
+4. In TiDB network access, temporarily allow your Mac's current public IP for database initialization. After the Render service exists, allow the outbound IP ranges shown for the service's Singapore region. Do not buy dedicated IPs. Remove the temporary Mac IP afterward if desired.
+5. Render Free has no interactive Shell. From this project folder on your Mac, run the schema helper against the same TiDB database after setting `DB_URL`, `DB_USER`, and `DB_PASSWORD` in your local shell (do not paste secrets into chat or commit them):
 
    ```sh
-   java -cp '/usr/local/tomcat/webapps/ROOT/WEB-INF/classes:/usr/local/tomcat/webapps/ROOT/WEB-INF/lib/*' in.onewish.config.DatabaseInitializer schema
+   mvn -q -Dexec.mainClass=in.onewish.config.DatabaseInitializer -Dexec.args=schema -Dexec.classpathScope=runtime org.codehaus.mojo:exec-maven-plugin:3.5.0:java
    ```
 
-   The utility uses the app's DB environment variables and the SQL file copied into the image. Seed sample menu items only if desired, and only for a newly initialized empty application database:
+   For a new empty database only, run the same command with `-Dexec.args=seed`. The seed helper refuses to run when application tables contain records. Never run seed on a database with real orders.
+6. Create the admin locally, once, with the same DB environment plus `APP_ADMIN_EMAIL` and a strong `APP_ADMIN_PASSWORD` (12+ chars). Run:
 
    ```sh
-   java -cp '/usr/local/tomcat/webapps/ROOT/WEB-INF/classes:/usr/local/tomcat/webapps/ROOT/WEB-INF/lib/*' in.onewish.config.DatabaseInitializer seed
+   mvn -q -Dexec.mainClass=in.onewish.config.AdminBootstrap -Dexec.classpathScope=runtime org.codehaus.mojo:exec-maven-plugin:3.5.0:java
    ```
 
-   The seed helper refuses to run if any application table already contains rows. Back up before any seed attempt; the script updates matching sample items.
-5. Create the initial admin only after schema setup. In the app service's **Environment** settings, temporarily add `APP_ADMIN_EMAIL` and a unique `APP_ADMIN_PASSWORD` (at least 12 characters), save and wait for that redeploy. Then run in the app service Shell:
+   The helper stores a BCrypt hash. Keep the password private; it is not printed. Remove `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` from the shell after success. The app uses the stored admin credentials for later login.
+7. Wait for deployment and check `https://<render-service>.onrender.com/health`, home, menu and `/admin/login`. A healthy deployment requires DB schema to exist. Free instances may sleep; first request after sleep can take around a minute.
 
-   ```sh
-   java -cp '/usr/local/tomcat/webapps/ROOT/WEB-INF/classes:/usr/local/tomcat/webapps/ROOT/WEB-INF/lib/*' in.onewish.config.AdminBootstrap
-   ```
+## Cost and limitations
 
-   Keep the values in Render's dashboard only; never paste them into chat or commit them. Remove both bootstrap variables after the helper reports success and wait for the redeploy. Admin login is `/admin/login`.
-6. Verify the `/health` response, public HTTPS home/menu, admin login, menu edits, a disposable checkout/order, tracking, and status changes. Then confirm records survive a service restart. A green deployment badge alone is not end-to-end verification.
+Render Free includes 750 instance hours per workspace per month; free web services sleep after 15 minutes idle, use ephemeral filesystems, and have limited CPU/RAM. Do not store uploads or the database on the Render filesystem. TiDB Starter has finite free quotas; when reached, connections may be denied/throttled until reset. Do not enable paid overage. Check both providers' current dashboards and terms before proceeding. This configuration is intended to remain at ₹0 and may become unavailable or sleep when quotas are exhausted.
 
-## Current blockers and project scope
+## Current status
 
-- GitHub `origin/main` is six commits behind the local `main`; the push failed with `Invalid username or token`. The new GitHub connection must be authorized before upload or Render's Git deploy can proceed.
-- Railway account/database recovery has not been verified. No database dump was available in the project folder during this preparation, so migration of any old data remains unverified.
-- Existing application does not implement cafe table management, category create/edit/delete, or tax/discount billing. The current README and project guide list those limitations. They need defined behavior and code/database changes before claiming those requested workflows are complete.
-- No Render service or public URL has been created or tested. The app remains **not verified live on Render**.
+This file and Blueprint prepare deployment only. No Render app or TiDB database has been provisioned by this repository yet. Do not call the website live until the app service is deployed and the public HTTPS health/menu/admin checks succeed.

@@ -78,7 +78,7 @@ src/test/java/                   Unit tests
 Dockerfile                       Maven build + Tomcat 10.1 runtime
 RAILWAY_DEPLOYMENT.md            Railway recovery/deployment checklist
 RENDER_DEPLOYMENT.md             Render deployment and database setup checklist
-render.yaml                      Render web + private MySQL Blueprint
+render.yaml                      Render Free app Blueprint (external MySQL-compatible DB)
 NETLIFY_DEPLOYMENT.md            Optional static storefront instructions
 ```
 
@@ -178,7 +178,7 @@ Unit/build success does not prove a database-backed workflow. Verify menu persis
 
 ## Render deployment status
 
-Render deployment has been prepared in [render.yaml](render.yaml) and [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md), but no Render resources have been created. The prior Railway public URL returned `Application not found` on 8 December 2026, and the Railway account/database could not be checked. Recover/backup old data before provisioning a replacement database. The app is **not currently verified live on Render**. The prepared Render setup has paid services; review the estimate and approve it before applying the Blueprint.
+The [Render Blueprint](render.yaml) creates only a Free Docker web service. It needs a separately provisioned MySQL-compatible database; see [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md). No Render app or external database is currently verified live. Free services can sleep and have limited quotas. The old Railway URL/database was not verified from this repository; recover/backup any data you need before switching databases.
 
 `RAILWAY_DEPLOYMENT.md` is retained as historical recovery documentation. Railway is not the deployment target for this preparation.
 

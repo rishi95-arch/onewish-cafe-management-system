@@ -2,54 +2,17 @@ services:
   - type: web
     name: onewish-cafe-app
     runtime: docker
-    plan: 1c-2g
+    plan: free
     region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    autoDeployTrigger: off
+    autoDeployTrigger: commit
     envVars:
-      - key: MYSQLHOST
-        fromService:
-          type: pserv
-          name: onewish-cafe-mysql
-          property: host
-      - key: MYSQLPORT
-        value: "3306"
-      - key: MYSQLDATABASE
-        fromService:
-          type: pserv
-          name: onewish-cafe-mysql
-          envVarKey: MYSQL_DATABASE
-      - key: MYSQLUSER
-        fromService:
-          type: pserv
-          name: onewish-cafe-mysql
-          envVarKey: MYSQL_USER
-      - key: MYSQLPASSWORD
-        fromService:
-          type: pserv
-          name: onewish-cafe-mysql
-          envVarKey: MYSQL_PASSWORD
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
       - key: SESSION_COOKIE_SECURE
         value: "true"
-
-  - type: pserv
-    name: onewish-cafe-mysql
-    runtime: image
-    image:
-      url: docker.io/library/mysql:8.4
-    plan: 0.5c-512mb
-    region: singapore
-    disk:
-      name: mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 10
-    envVars:
-      - key: MYSQL_DATABASE
-        value: onewish_db
-      - key: MYSQL_USER
-        value: onewish_app
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
