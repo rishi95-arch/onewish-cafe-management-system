@@ -37,6 +37,16 @@ class H2DemoDatabaseTest {
                 assertEquals("199.00", result.getBigDecimal(3).toPlainString());
                 assertEquals(1, result.getInt(4));
             }
+            try (var statement = connection.prepareStatement("SELECT COUNT(*) FROM orders WHERE (?='' OR status=?) AND (? IS NULL OR CAST(created_at AS DATE)=?)")) {
+                statement.setString(1, "");
+                statement.setString(2, "");
+                statement.setDate(3, null);
+                statement.setDate(4, null);
+                try (var result = statement.executeQuery()) {
+                    assertTrue(result.next());
+                    assertEquals(1, result.getInt(1));
+                }
+            }
         }
     }
 
