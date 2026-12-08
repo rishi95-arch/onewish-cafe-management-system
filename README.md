@@ -1,71 +1,183 @@
-# Onewish Cafe
+# OneWish Cafe Management System
 
-Onewish is an existing Java 17-compatible cafe ordering and management project built with Tomcat 10.1, JSP, Jakarta Servlets, JDBC, and MySQL 8. The repository also contains an optional plain HTML/CSS/JavaScript Netlify storefront that calls the Java JSON API.
+OneWish is a full-stack cafe ordering and management application for a college project demonstration. It uses a Java Servlet/JSP web application, JDBC, and MySQL to display the cafe menu, manage a customer order, store contact messages, and provide protected admin tools.
 
-## Current recovery status
+## Project objectives
 
-The previously used Railway URL, `https://onewish-cafe-management-production.up.railway.app`, returned Railway's `Application not found` 404 on 8 December 2026. The Railway dashboard required sign-in in this environment, so the current project, database, and deployment state could not be inspected or changed. Do not assume that this URL or its database is active. The local project is preserved; its WAR builds and the six existing unit tests pass. Core browser-to-MySQL workflows still need an available MySQL/Tomcat environment for integration verification.
+- Demonstrate a complete browser-to-server-to-database request flow.
+- Let customers browse/search the menu, add items to a session bag, place an order, and track it by reference.
+- Let cafe admins manage menu availability and update order status.
+- Practice relational database design, prepared SQL, validation, authentication, and deployment configuration.
 
-The checked-in application currently includes:
+## Features and modules
 
-- Storefront, database-backed menu search/category/price sorting, item details, session cart, validated checkout, order tracking, and contact submissions.
-- Admin login with BCrypt hashes, protected admin pages/API, order listing/status updates, and menu item create/edit/availability management.
-- Server-side price and availability checks, transactional order snapshots, prepared SQL statements, CSRF tokens, and secure session-cookie options.
+### Customer
 
-The existing project does not include cafe table management, category CRUD, customer accounts, online payments, or configured tax/discount billing. Orders are guest orders, paid at pickup/delivery. Menu items can be deactivated; hard deletion is intentionally not exposed because order history references menu items.
+- Onewish-branded responsive home, story, menu, item, cart, checkout, tracking, and contact pages.
+- Database-backed menu search, category filtering, and price sorting.
+- Session-based cart with quantity changes and removal.
+- Guest pickup/delivery checkout with server-side price/availability checks and transactional order/item snapshots.
+- Order tracking by private high-entropy order reference.
+- Contact form stored in MySQL.
 
-## Requirements and local setup
+### Admin
 
-Install JDK 17 or later, Maven 3.9+, MySQL 8, and Tomcat 10.1. The project compiles to Java 17 bytecode. Set local database connection values in your shell or a private `.env` file; `.env` is ignored by Git:
+- Admin sign-in/out using BCrypt password hashes.
+- Protected admin page and JSON routes.
+- Order list with status/date filters and status updates.
+- Create/edit menu items and change item availability.
 
-```sh
-export DB_URL='jdbc:mysql://localhost:3306/onewish_db?serverTimezone=UTC'
-export DB_USER='onewish_app'
-export DB_PASSWORD='your-local-password'
+### Existing project scope
+
+This version does not include customer accounts, online payments, cafe table management, category CRUD, or configured tax/discount billing. Orders are guest orders; payment is collected at pickup/delivery. Menu items can be deactivated. Hard deletion is not exposed so order history can retain its item snapshots.
+
+## Technology stack
+
+- Java 17 bytecode, Jakarta Servlets 6, JSP 3.1, Apache Tomcat 10.1
+- JDBC and MySQL 8
+- Maven WAR build, Docker multi-stage build
+- JSP/HTML, CSS, vanilla JavaScript
+- Optional static Netlify storefront: plain HTML/CSS/JavaScript; no frontend framework or `package.json` is needed
+- JUnit 5 unit tests
+
+## Architecture
+
+The primary application runs as a Java WAR:
+
+```text
+Browser → Tomcat → Servlet → DAO/JDBC → MySQL
+                    └────→ JSP response → Browser
 ```
 
-Create a local database, then initialize only that local database:
+The optional Netlify storefront calls the Java JSON API:
 
-```sh
-mysql -u root -p -e "CREATE DATABASE onewish_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
-mysql -u root -p onewish_db < database/schema.sql
-mysql -u root -p onewish_db < database/seed.sql
-mvn clean package
+```text
+Browser → static HTML/CSS/JavaScript → /api/* Servlet → DAO/JDBC → MySQL
 ```
 
-Copy `target/onewish.war` to Tomcat as `webapps/ROOT.war`, then start Tomcat. The app is served at `http://localhost:8080/` (not `/onewish/`). Configure `SESSION_COOKIE_SECURE=true` when serving over HTTPS.
+The server re-reads menu prices and availability during checkout. It does not trust browser-supplied prices. Database queries use prepared statements. State-changing forms/API requests use CSRF tokens. Admin passwords are stored as BCrypt hashes.
 
-The database settings also accept Railway's `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD` variables. Explicit `DB_URL`, `DB_USER`, and `DB_PASSWORD` take precedence where supplied.
+## Database
 
-## Initial admin setup
+`database/schema.sql` creates users, categories, menu items, orders, order items, and contact messages with keys and constraints. `database/seed.sql` provides 25 sample menu items across 9 categories. Apply the schema before the seed script. Back up an existing database before changing or reseeding it; the seed updates matching sample menu records.
 
-After the schema exists and database variables are set, provide `APP_ADMIN_EMAIL` and a private `APP_ADMIN_PASSWORD` of at least 12 characters to the environment, then run:
+## Project structure
+
+```text
+database/                       MySQL schema and sample menu
+netlify/site/                   Optional static storefront source
+netlify/build.mjs                Static site build and API proxy configuration
+src/main/java/in/onewish/
+  config/                        JDBC settings and admin bootstrap
+  dao/                           Prepared JDBC queries
+  model/                         Menu model and order math
+  web/                           Servlets, filters, API and session helpers
+src/main/webapp/WEB-INF/views/   JSP pages
+src/main/webapp/assets/          Onewish CSS and JavaScript
+src/test/java/                   Unit tests
+Dockerfile                       Maven build + Tomcat 10.1 runtime
+RAILWAY_DEPLOYMENT.md            Railway recovery/deployment checklist
+NETLIFY_DEPLOYMENT.md            Optional static storefront instructions
+```
+
+## Requirements
+
+- JDK 17 or later (the build targets Java 17)
+- Maven 3.9 or later
+- MySQL 8
+- Tomcat 10.1 for running the WAR outside Docker
+- Node 20.11 or later only if building the optional Netlify storefront
+
+## Local setup and run
+
+1. Create a local MySQL database and load the schema/sample menu:
+
+   ```sh
+   mysql -u root -p -e "CREATE DATABASE onewish_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+   mysql -u root -p onewish_db < database/schema.sql
+   mysql -u root -p onewish_db < database/seed.sql
+   ```
+
+2. Copy `.env.example` to `.env`. Set local values privately; `.env` is Git-ignored. You can export them in Terminal with:
+
+   ```sh
+   set -a
+   source .env
+   set +a
+   ```
+
+   For local MySQL, set `DB_URL`, `DB_USER`, and `DB_PASSWORD`, or leave `DB_URL` empty and set `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD`. Never commit real values.
+
+3. Build and run the available tests:
+
+   ```sh
+   mvn clean package
+   ```
+
+4. Deploy the generated `target/onewish.war` to Tomcat as `webapps/ROOT.war` and start Tomcat:
+
+   ```sh
+   cp target/onewish.war "$CATALINA_HOME/webapps/ROOT.war"
+   "$CATALINA_HOME/bin/catalina.sh" run
+   ```
+
+   Open [http://localhost:8080/](http://localhost:8080/). The app uses the root context because the WAR is named `ROOT.war`.
+
+### Create the first admin
+
+Set a private, valid `APP_ADMIN_EMAIL` and unique `APP_ADMIN_PASSWORD` (at least 12 characters), ensure DB settings are loaded, and run this once:
 
 ```sh
 mvn -q -Dexec.mainClass=in.onewish.config.AdminBootstrap -Dexec.classpathScope=runtime org.codehaus.mojo:exec-maven-plugin:3.5.0:java
 ```
 
-The helper stores a BCrypt hash, does not print the password, and does not replace an existing account. Remove the temporary `APP_ADMIN_*` values after successful bootstrap. Admin sign-in is at `/admin/login`.
+It stores a BCrypt hash and does not print the password. Remove the temporary `APP_ADMIN_*` variables after successful bootstrap. Admin login is `/admin/login`.
 
-## Build and verification
+## Environment variables
+
+See [.env.example](.env.example) for safe placeholders. The Java backend reads:
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Optional explicit JDBC settings; take precedence when set |
+| `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD` | Railway-compatible MySQL settings |
+| `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | Temporary one-time admin bootstrap only; remove after use |
+| `SESSION_COOKIE_SECURE` | Set `true` in HTTPS production |
+| `SESSION_COOKIE_SAME_SITE` | `Lax` by default; supports `Lax`, `Strict`, or `None` |
+| `CORS_ALLOWED_ORIGIN` | Optional exact origin when the browser calls the API cross-origin |
+| `BACKEND_URL`, `API_BASE_URL` | Optional static Netlify build settings; `BACKEND_URL` must be HTTPS |
+
+Do not put passwords, tokens, or database credentials in frontend source or commit them to GitHub.
+
+## Optional Netlify frontend
+
+Netlify serves static files only; it cannot run this Java WAR or MySQL. After a backend is available over HTTPS:
 
 ```sh
-mvn clean package
+BACKEND_URL=https://YOUR-JAVA-BACKEND.example node netlify/build.mjs
 ```
 
-This compiles the Java 17 WAR and runs the existing unit tests. The current tests cover database-settings parsing and order-line arithmetic. A successful Maven build does not prove JSP runtime behavior, database connectivity, or complete customer/admin workflows; test those against a configured MySQL and Tomcat instance.
+Netlify uses the `node netlify/build.mjs` build command and `netlify/public` publish folder from `netlify.toml`. Configure `BACKEND_URL` and `API_BASE_URL=/api` in the Netlify build environment. See [NETLIFY_DEPLOYMENT.md](NETLIFY_DEPLOYMENT.md).
 
-## Deployment
+## Tests
 
-See [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md) before restoring hosting. First inspect the Railway account for the existing project and persistent database; do not create duplicate services or rerun seed data without checking backups and current menu data. The previous public URL is currently inactive. See [NETLIFY_DEPLOYMENT.md](NETLIFY_DEPLOYMENT.md) for the optional static frontend; Netlify alone cannot run the Java application or MySQL.
+```sh
+mvn test
+```
 
-## Project map
+Current automated tests cover database-setting parsing (3 tests) and order arithmetic/quantity bounds (3 tests). The static build can be checked with:
 
-- `src/main/java/in/onewish/config`: JDBC configuration and one-time admin bootstrap.
-- `src/main/java/in/onewish/dao`: prepared JDBC queries.
-- `src/main/java/in/onewish/model`: menu and order calculations.
-- `src/main/java/in/onewish/web`: JSP/API routes, filters, and web helpers.
-- `src/main/webapp/WEB-INF/views`: JSP views.
-- `src/main/webapp/assets`: existing Onewish CSS and JSP browser script.
-- `netlify/site`: optional static customer/admin frontend source.
-- `database`: MySQL schema and sample menu.
+```sh
+node netlify/build.mjs
+node --check netlify/public/assets/app.js
+```
+
+Unit/build success does not prove a database-backed workflow. Verify menu persistence, checkout, order tracking, contact submission, admin actions, and the deployed JSP runtime with a configured MySQL/Tomcat environment.
+
+## Railway deployment status
+
+The previously used Railway URL `https://onewish-cafe-management-production.up.railway.app` returned `Application not found` (HTTP 404) on 8 December 2026. The Railway dashboard required sign-in during the latest recovery check, so current services and database persistence were not verified. The application is **not currently verified live**. Inspect the existing Railway project and database volume before creating services or running seed data. Follow [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md); do not create paid resources without approval.
+
+## Screenshots
+
+No project screenshots are currently included in this repository.
