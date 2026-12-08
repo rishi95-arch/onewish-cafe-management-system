@@ -34,7 +34,7 @@ This version does not include customer accounts, online payments, cafe table man
 ## Technology stack
 
 - Java 17 bytecode, Jakarta Servlets 6, JSP 3.1, Apache Tomcat 10.1
-- JDBC and MySQL 8
+- JDBC with MySQL 8 support and optional embedded H2 demo mode
 - Maven WAR build, Docker multi-stage build
 - JSP/HTML, CSS, vanilla JavaScript
 - Optional static Netlify storefront: plain HTML/CSS/JavaScript; no frontend framework or `package.json` is needed
@@ -59,7 +59,7 @@ The server re-reads menu prices and availability during checkout. It does not tr
 
 ## Database
 
-`database/schema.sql` creates users, categories, menu items, orders, order items, and contact messages with keys and constraints. `database/seed.sql` provides 25 sample menu items across 9 categories. Apply the schema before the seed script. Back up an existing database before changing or reseeding it; the seed updates matching sample menu records.
+`database/schema.sql` creates users, categories, menu items, orders, order items, and contact messages with keys and constraints. `database/seed.sql` provides 25 sample menu items across 9 categories. For a Render Free college demo, set `DEMO_MODE=true` to automatically initialize the existing schema and seed in an embedded H2 database. Demo data is in memory and resets on every process restart or spin-down; do not store real customer data in demo mode. Normal MySQL/JDBC remains supported by default.
 
 ## Project structure
 
@@ -143,6 +143,7 @@ See [.env.example](.env.example) for safe placeholders. The Java backend reads:
 | --- | --- |
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | Optional explicit JDBC settings; take precedence when set |
 | `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD` | Railway-compatible MySQL settings |
+| `DEMO_MODE` | Set `true` only for the ephemeral embedded H2 demonstration deployment |
 | `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | Temporary one-time admin bootstrap only; remove after use |
 | `SESSION_COOKIE_SECURE` | Set `true` in HTTPS production |
 | `SESSION_COOKIE_SAME_SITE` | `Lax` by default; supports `Lax`, `Strict`, or `None` |
@@ -178,7 +179,7 @@ Unit/build success does not prove a database-backed workflow. Verify menu persis
 
 ## Render deployment status
 
-The [Render Blueprint](render.yaml) creates only a Free Docker web service. It needs a separately provisioned MySQL-compatible database; see [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md). No Render app or external database is currently verified live. Free services can sleep and have limited quotas. The old Railway URL/database was not verified from this repository; recover/backup any data you need before switching databases.
+The [Render Blueprint](render.yaml) creates only a Free Docker web service with embedded H2 demo mode; no external database is required. See [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md) for its data-reset limitation. The app is not verified live until the deployment and public HTTPS workflows are checked. The old Railway URL/database was not verified from this repository; recover/backup any data you need before switching databases.
 
 `RAILWAY_DEPLOYMENT.md` is retained as historical recovery documentation. Railway is not the deployment target for this preparation.
 

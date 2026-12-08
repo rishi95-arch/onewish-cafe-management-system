@@ -4,6 +4,7 @@ netlify/public/
 .env
 .env.*
 !.env.example
+.onewish-admin.txt
 secrets/
 *.pem
 *.key

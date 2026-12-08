@@ -1,40 +1,26 @@
-# Zero-cost Render deployment (Java app only)
+# Render Free college demo
 
-This Blueprint creates only the existing Dockerized Java 17/Tomcat 10.1 app on Render Free. The database must be an external MySQL-compatible free service such as TiDB Cloud Starter; this repository does not create a database or incur database charges. Do not select a paid plan, disk, add-on, or quota upgrade. Render Free services can sleep after inactivity and have limited monthly hours/resources; they are suitable for a demo, not an always-on production guarantee.
+The existing Java 17/Tomcat 10.1 application can run on Render Free using its embedded H2 database. No MySQL account or paid database is needed for the demo. The app still uses the existing Servlets, JSP views, DAOs, checkout validation, and admin routes.
 
-## Deploy
+## Important demo-mode data behavior
 
-1. Create a TiDB Cloud Starter instance using its free quota. Leave any spend/paid quota upgrade disabled. Copy its public endpoint host, port (normally 4000), database name, username, and password from the TiDB connection panel. Do not put secrets in GitHub.
-2. In Render, select **New → Blueprint**, connect the private `rishi95-arch/onewish-cafe-management-system` repository, branch `main`, and review `render.yaml`. It creates exactly one `free` web service and no database or disk. If Render asks for secrets, enter them only in its dashboard.
-3. Set the app's environment variables:
+`DEMO_MODE=true` starts an in-memory H2 database in MySQL compatibility mode, applies `database/schema.sql`, seeds the 25 sample menu items, and bootstraps the admin account from environment variables. All requests on the single Render instance share this database. **Data is temporary:** orders, contact messages, menu edits, and other changes disappear whenever the Render process restarts or spins down, and sample menu data is recreated. Do not use this mode for real customer data or persistent business operations.
 
-   - `DB_URL` = `jdbc:mysql://<TIDB_HOST>:4000/<DATABASE>?sslMode=VERIFY_IDENTITY&serverTimezone=UTC&connectTimeout=10000&socketTimeout=10000`
-   - `DB_USER` = TiDB username
-   - `DB_PASSWORD` = TiDB password
-   - `SESSION_COOKIE_SECURE` = `true`
+## Render Blueprint setup
 
-   Use TiDB's exact endpoint, port, database, username and TLS instructions from its dashboard. Keep the three DB values private. The application uses TLS verification for the public TiDB endpoint.
-4. In TiDB network access, temporarily allow your Mac's current public IP for database initialization. After the Render service exists, allow the outbound IP ranges shown for the service's Singapore region. Do not buy dedicated IPs. Remove the temporary Mac IP afterward if desired.
-5. Render Free has no interactive Shell. From this project folder on your Mac, run the schema helper against the same TiDB database after setting `DB_URL`, `DB_USER`, and `DB_PASSWORD` in your local shell (do not paste secrets into chat or commit them):
+`render.yaml` creates exactly one Docker web service on the Free plan in Singapore. It does not create a database, disk, or paid resource. In Render, connect the existing private GitHub repository, select `main`, and apply the Blueprint. Set these private service environment values when prompted:
 
-   ```sh
-   mvn -q -Dexec.mainClass=in.onewish.config.DatabaseInitializer -Dexec.args=schema -Dexec.classpathScope=runtime org.codehaus.mojo:exec-maven-plugin:3.5.0:java
-   ```
+| Key | Value |
+| --- | --- |
+| `DEMO_MODE` | `true` (Blueprint sets this) |
+| `APP_ADMIN_EMAIL` | Your admin email |
+| `APP_ADMIN_PASSWORD` | Strong unique password, 12+ characters |
+| `SESSION_COOKIE_SECURE` | `true` (Blueprint sets this) |
 
-   For a new empty database only, run the same command with `-Dexec.args=seed`. The seed helper refuses to run when application tables contain records. Never run seed on a database with real orders.
-6. Create the admin locally, once, with the same DB environment plus `APP_ADMIN_EMAIL` and a strong `APP_ADMIN_PASSWORD` (12+ chars). Run:
+The application stores the admin password as a BCrypt hash. Keep credentials in Render's environment settings only; never commit them or put them in frontend files. `/health` reports ready only after the embedded database is initialized. Tomcat binds to Render's `PORT` and `0.0.0.0`.
 
-   ```sh
-   mvn -q -Dexec.mainClass=in.onewish.config.AdminBootstrap -Dexec.classpathScope=runtime org.codehaus.mojo:exec-maven-plugin:3.5.0:java
-   ```
+After deploy, verify the public `https://<service>.onrender.com/health`, homepage, menu, checkout, tracking, contact, and `/admin/login`. Render Free can sleep when idle, so the first request after a sleep can take time. Check the live URL before sharing it.
 
-   The helper stores a BCrypt hash. Keep the password private; it is not printed. Remove `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` from the shell after success. The app uses the stored admin credentials for later login.
-7. Wait for deployment and check `https://<render-service>.onrender.com/health`, home, menu and `/admin/login`. A healthy deployment requires DB schema to exist. Free instances may sleep; first request after sleep can take around a minute.
+## If data must persist later
 
-## Cost and limitations
-
-Render Free includes 750 instance hours per workspace per month; free web services sleep after 15 minutes idle, use ephemeral filesystems, and have limited CPU/RAM. Do not store uploads or the database on the Render filesystem. TiDB Starter has finite free quotas; when reached, connections may be denied/throttled until reset. Do not enable paid overage. Check both providers' current dashboards and terms before proceeding. This configuration is intended to remain at ₹0 and may become unavailable or sleep when quotas are exhausted.
-
-## Current status
-
-This file and Blueprint prepare deployment only. No Render app or TiDB database has been provisioned by this repository yet. Do not call the website live until the app service is deployed and the public HTTPS health/menu/admin checks succeed.
+Set `DEMO_MODE=false` (or remove it), then provide a MySQL-compatible JDBC `DB_URL`, `DB_USER`, and `DB_PASSWORD` from a separately hosted database. For TiDB Cloud Starter, use TLS verification in `DB_URL`. The app also supports `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD`. Never change to a paid plan or enable database billing without approval.
