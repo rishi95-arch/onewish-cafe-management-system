@@ -20,21 +20,22 @@ The browser submits item IDs and quantities. The server checks each item again i
 ## Folders
 
 - `src/main/java/in/onewish/config`: database connection and initial admin bootstrap.
+- `src/main/java/in/onewish/config/DatabaseInitializer.java`: explicit, non-startup schema and empty-database seed helper.
 - `src/main/java/in/onewish/model`: small domain records.
 - `src/main/java/in/onewish/dao`: prepared JDBC queries and menu persistence.
 - `src/main/java/in/onewish/web`: servlet endpoints, filters and request helpers.
 - `src/main/webapp/WEB-INF/views`: JSP pages not directly exposed as static files.
 - `src/main/webapp/assets`: CSS and browser JavaScript.
-- `netlify/site`: plain HTML and vanilla JavaScript for the static Netlify customer and admin pages; keep this source folder tracked. The build reuses the existing Onewish CSS.
+- `netlify/site`: optional plain HTML and vanilla JavaScript for the static Netlify storefront; the complete primary app remains the JSP WAR.
 - `netlify/build.mjs`, `netlify.toml`: create the configurable API URL and Netlify publish output without adding a frontend framework.
 - `database`: reproducible schema and sample data.
 
 ## Build/deploy concepts
 
-Maven packages Java classes, JSPs and assets into `target/onewish.war`. Tomcat deploys the WAR. The included Dockerfile builds that WAR and runs it in Tomcat 10.1. Netlify hosts only the static site; a Java-capable container host serves the `/api/*` routes and provides private network access to MySQL. Production hosts supply DB settings through environment variables; keep them in their secret managers. Schedule database backups and test restoration. See [NETLIFY_DEPLOYMENT.md](NETLIFY_DEPLOYMENT.md).
+Maven packages Java classes, JSPs and assets into `target/onewish.war`. Tomcat deploys the WAR. The included Dockerfile builds that WAR and runs it in Tomcat 10.1. The current alternative-host setup is the Render Blueprint in `render.yaml`; see [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md). The app expects DB settings in environment variables; keep credentials in the hosting provider's secret settings. Schedule database-aware backups and test restoration.
 
 ## Viva quick notes
 
 **Why Servlet/JSP?** Servlets handle request logic in Java; JSP renders server data as HTML. **Why JDBC?** It connects Java to MySQL with parameterized statements. **Why a transaction?** An order header and all its item rows must save together; an error rolls the whole checkout back. **Why recompute prices?** A browser is controlled by the user and cannot be trusted for price or availability. **Why BCrypt?** It stores a slow salted password hash instead of the original password.
 
-Current project limits include guest ordering, no customer registration, and no online payment integration. Admin can create/edit/deactivate menu items and filter/update orders. Table management, category CRUD, tax/discount billing, and customer accounts are not implemented in the existing project. Six unit tests pass; MySQL/Tomcat integration workflows need a configured test environment. The old Railway public URL returned `Application not found` on 2026-12-08; inspect the Railway account and persistent database before recreating services or claiming a live deployment.
+Current project limits include guest ordering, no customer registration, and no online payment integration. Admin can create/edit/deactivate menu items and filter/update orders. Table management, category CRUD, and tax/discount billing are not implemented. Eight unit tests pass; MySQL/Tomcat integration workflows need a configured test environment. Railway returned `Application not found` on 2026-12-08; its account and database were not inspected. Render has not been provisioned or verified live.

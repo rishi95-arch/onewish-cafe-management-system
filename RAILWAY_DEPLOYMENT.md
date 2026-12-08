@@ -1,4 +1,6 @@
-# Onewish: Railway recovery and deployment
+# Historical note: Railway recovery
+
+Railway is not the selected deployment host. Current alternative-host preparation is documented in [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md). This file is retained only as historical account/data recovery guidance; do not use its Railway deployment steps for the new deployment.
 
 ## Recovery status (checked 8 December 2026)
 

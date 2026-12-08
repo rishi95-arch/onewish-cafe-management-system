@@ -77,6 +77,8 @@ src/main/webapp/assets/          Onewish CSS and JavaScript
 src/test/java/                   Unit tests
 Dockerfile                       Maven build + Tomcat 10.1 runtime
 RAILWAY_DEPLOYMENT.md            Railway recovery/deployment checklist
+RENDER_DEPLOYMENT.md             Render deployment and database setup checklist
+render.yaml                      Render web + private MySQL Blueprint
 NETLIFY_DEPLOYMENT.md            Optional static storefront instructions
 ```
 
@@ -165,7 +167,7 @@ Netlify uses the `node netlify/build.mjs` build command and `netlify/public` pub
 mvn test
 ```
 
-Current automated tests cover database-setting parsing (3 tests) and order arithmetic/quantity bounds (3 tests). The static build can be checked with:
+Current automated tests cover database-setting parsing (3 tests), order arithmetic/quantity bounds (3 tests), and safe database initialization behavior (2 tests). The static build can be checked with:
 
 ```sh
 node netlify/build.mjs
@@ -174,9 +176,11 @@ node --check netlify/public/assets/app.js
 
 Unit/build success does not prove a database-backed workflow. Verify menu persistence, checkout, order tracking, contact submission, admin actions, and the deployed JSP runtime with a configured MySQL/Tomcat environment.
 
-## Railway deployment status
+## Render deployment status
 
-The previously used Railway URL `https://onewish-cafe-management-production.up.railway.app` returned `Application not found` (HTTP 404) on 8 December 2026. The Railway dashboard required sign-in during the latest recovery check, so current services and database persistence were not verified. The application is **not currently verified live**. Inspect the existing Railway project and database volume before creating services or running seed data. Follow [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md); do not create paid resources without approval.
+Render deployment has been prepared in [render.yaml](render.yaml) and [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md), but no Render resources have been created. The prior Railway public URL returned `Application not found` on 8 December 2026, and the Railway account/database could not be checked. Recover/backup old data before provisioning a replacement database. The app is **not currently verified live on Render**. The prepared Render setup has paid services; review the estimate and approve it before applying the Blueprint.
+
+`RAILWAY_DEPLOYMENT.md` is retained as historical recovery documentation. Railway is not the deployment target for this preparation.
 
 ## Screenshots
 
