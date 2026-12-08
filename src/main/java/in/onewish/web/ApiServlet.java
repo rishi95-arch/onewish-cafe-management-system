@@ -91,7 +91,12 @@ public class ApiServlet extends HttpServlet {
         Map<String,Object> result=new LinkedHashMap<>();try(Connection c=Database.connect();Statement st=c.createStatement();ResultSet z=st.executeQuery("SELECT COUNT(*),COALESCE(SUM(total),0) FROM orders")){z.next();result.put("orderCount",z.getInt(1));result.put("revenue",z.getBigDecimal(2));}
         String status=r.getParameter("status");if(status==null||!STATUSES.contains(status))status="";String date=r.getParameter("date");if(date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))date="";
         java.sql.Date dateFilter=date.isEmpty()?null:java.sql.Date.valueOf(date);
-        var orders=new ArrayList<Map<String,Object>>();try(Connection c=Database.connect();PreparedStatement p=c.prepareStatement("SELECT id,reference,customer_name,status,total,created_at FROM orders WHERE (?='' OR status=?) AND (? IS NULL OR CAST(created_at AS DATE)=?) ORDER BY created_at DESC LIMIT 200")){p.setString(1,status);p.setString(2,status);p.setDate(3,dateFilter);p.setDate(4,dateFilter);try(ResultSet z=p.executeQuery()){while(z.next())orders.add(Map.of("id",z.getLong(1),"reference",z.getString(2),"customerName",z.getString(3),"status",z.getString(4),"total",z.getBigDecimal(5),"createdAt",z.getTimestamp(6).toInstant().toString()));}}
+        StringBuilder orderSql=new StringBuilder("SELECT id,reference,customer_name,status,total,created_at FROM orders");
+        List<Object> filters=new ArrayList<>();
+        if(!status.isEmpty()){orderSql.append(" WHERE status=?");filters.add(status);}
+        if(dateFilter!=null){orderSql.append(filters.isEmpty()?" WHERE ":" AND ").append("CAST(created_at AS DATE)=?");filters.add(dateFilter);}
+        orderSql.append(" ORDER BY created_at DESC LIMIT 200");
+        var orders=new ArrayList<Map<String,Object>>();try(Connection c=Database.connect();PreparedStatement p=c.prepareStatement(orderSql.toString())){for(int i=0;i<filters.size();i++){Object filter=filters.get(i);if(filter instanceof java.sql.Date d)p.setDate(i+1,d);else p.setString(i+1,(String)filter);}try(ResultSet z=p.executeQuery()){while(z.next())orders.add(Map.of("id",z.getLong(1),"reference",z.getString(2),"customerName",z.getString(3),"status",z.getString(4),"total",z.getBigDecimal(5),"createdAt",z.getTimestamp(6).toInstant().toString()));}}
         MenuDao d=new MenuDao();result.put("orders",orders);result.put("items",d.all().stream().map(this::item).toList());result.put("categories",d.adminCategories().stream().map(x->Map.of("id",x[0],"name",x[1])).toList());result.put("csrfToken",csrf(r));return result;
     }
     private void saveMenu(Map<String,Object>b)throws Exception {

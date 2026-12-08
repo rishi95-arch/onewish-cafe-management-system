@@ -47,6 +47,24 @@ class H2DemoDatabaseTest {
                     assertEquals(1, result.getInt(1));
                 }
             }
+            try (var statement = connection.prepareStatement("SELECT COUNT(*),COALESCE(SUM(total),0) FROM orders")) {
+                try (var result = statement.executeQuery()) {
+                    assertTrue(result.next());
+                    assertEquals(1, result.getInt(1));
+                    assertEquals("199.00", result.getBigDecimal(2).toPlainString());
+                }
+            }
+            try (var statement = connection.prepareStatement("SELECT id,reference,customer_name,status,total,created_at FROM orders WHERE (?='' OR status=?) AND (? IS NULL OR CAST(created_at AS DATE)=?) ORDER BY created_at DESC LIMIT 200")) {
+                statement.setString(1, "");
+                statement.setString(2, "");
+                statement.setDate(3, null);
+                statement.setDate(4, null);
+                try (var result = statement.executeQuery()) {
+                    assertTrue(result.next());
+                    assertEquals("OW-0123456789ABCDEF0123456789ABCDEF", result.getString(2));
+                    assertTrue(result.getTimestamp(6).toInstant().toString().length() > 0);
+                }
+            }
         }
     }
 
