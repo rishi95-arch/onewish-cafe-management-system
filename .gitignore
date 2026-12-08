@@ -1,4 +1,5 @@
 target/
+node_modules/
 netlify/public/
 .env
 .env.*
@@ -14,5 +15,6 @@ secrets/
 .DS_Store
 *.log
 *.war
+*.pdf
 /netlify/public-site.zip
 /netlify/*.pdf

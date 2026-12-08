@@ -5,6 +5,8 @@
 .idea
 .vscode
 target
+node_modules
+*.pdf
 *.log
 *.war
 .DS_Store
